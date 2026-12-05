@@ -1,7 +1,6 @@
 const canvas = document.getElementById('idCanvas');
 const ctx = canvas.getContext('2d');
 
-const uploadFrame = document.getElementById('uploadFrame');
 const cameraInput = document.getElementById('cameraInput');
 const galleryInput = document.getElementById('galleryInput');
 const zoomSlider = document.getElementById('zoomSlider');
@@ -10,7 +9,8 @@ const inputName = document.getElementById('inputName');
 const inputRole = document.getElementById('inputRole');
 const downloadBtn = document.getElementById('downloadBtn');
 
-let frameImg = null;
+let frameImg = new Image();
+let isFrameLoaded = false;
 let userImg = null;
 
 let imgX = canvas.width * 0.46;
@@ -20,6 +20,21 @@ let isDragging = false;
 let startX, startY;
 
 const BLUE_COLOR = '#21227b';
+
+// Memuat bingkai langsung dari repositori (satu folder dengan index.html)
+frameImg.crossOrigin = 'anonymous';
+frameImg.onload = function() {
+    isFrameLoaded = true;
+    canvas.width = frameImg.width;
+    canvas.height = frameImg.height;
+    imgX = canvas.width * 0.46;
+    imgY = canvas.height * 0.52;
+    drawCanvas();
+};
+frameImg.onerror = function() {
+    alert('Gagal memuat kartu-kpps.png. Pastikan file berada di folder yang sama dengan index.html.');
+};
+frameImg.src = 'kartu-kpps.png';
 
 function drawCanvas() {
     const W = canvas.width;
@@ -43,22 +58,12 @@ function drawCanvas() {
         ctx.fillText('Area Foto (Ambil Foto / Pilih Galeri)', W * 0.46, H * 0.52);
     }
 
-    // 2. Lapisan Tengah: Bingkai PNG KPPS
-    if (frameImg) {
+    // 2. Lapisan Tengah: Bingkai kartu-kpps.png
+    if (isFrameLoaded) {
         ctx.drawImage(frameImg, 0, 0, W, H);
-    } else {
-        ctx.strokeStyle = '#adb5bd';
-        ctx.setLineDash([10, 10]);
-        ctx.lineWidth = 4;
-        ctx.strokeRect(10, 10, W - 20, H - 20);
-        ctx.setLineDash([]);
-        ctx.fillStyle = '#6c757d';
-        ctx.font = Math.round(W * 0.025) + 'px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('Silakan unggah bingkai PNG transparan di langkah 1', W / 2, H * 0.15);
     }
 
-    // 3. Lapisan Atas: Teks Sesuai Posisi & Font Gambar Contoh
+    // 3. Lapisan Atas: Teks Sesuai Posisi & Font Desain
     ctx.fillStyle = BLUE_COLOR;
 
     // A. Nomor TPS (Kanan Atas)
@@ -104,25 +109,6 @@ function drawCanvas() {
         ctx.fillText(roleVal, roleX, roleY);
     }
 }
-
-// Upload Bingkai PNG
-uploadFrame.addEventListener('change', function(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function(event) {
-        frameImg = new Image();
-        frameImg.onload = function() {
-            canvas.width = frameImg.width;
-            canvas.height = frameImg.height;
-            imgX = canvas.width * 0.46;
-            imgY = canvas.height * 0.52;
-            drawCanvas();
-        };
-        frameImg.src = event.target.result;
-    };
-    reader.readAsDataURL(file);
-});
 
 // Proses Foto Kamera / Galeri
 function handlePhotoFile(file) {
@@ -218,3 +204,4 @@ if (document.fonts) {
     });
 }
 drawCanvas();
+
