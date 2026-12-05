@@ -4,9 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pembuat ID Card KPPS - Pilkades Kebondowo 2026</title>
-    <link rel="preconnect" href="https://googleapis.com">
-    <link rel="preconnect" href="https://gstatic.com" crossorigin>
-    <link href="https://googleapis.com" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -32,23 +29,22 @@
         </div>
 
         <div class="form-group">
-            <label for="inputTps">3. Nomor TPS</label>
-            <input type="text" id="inputTps" placeholder="Contoh: 001" value="001" maxlength="4">
+            <label for="selectTps">3. Pilih Nomor TPS</label>
+            <select id="selectTps">
+                <option value="">-- Memuat Data TPS --</option>
+            </select>
         </div>
 
         <div class="form-group">
-            <label for="inputName">4. Nama Petugas KPPS</label>
-            <input type="text" id="inputName" placeholder="Masukkan nama petugas" value="NamaPetugasKPPSnya">
+            <label for="selectName">4. Pilih Nama Petugas KPPS</label>
+            <select id="selectName" disabled>
+                <option value="">-- Pilih TPS Terlebih Dahulu --</option>
+            </select>
         </div>
 
         <div class="form-group">
-            <label for="inputRole">5. Jabatan</label>
-            <input type="text" id="inputRole" list="roleOptions" placeholder="Pilih atau ketik jabatan" value="Ketua">
-            <datalist id="roleOptions">
-                <option value="Ketua">
-                <option value="Anggota">
-                <option value="Linmas">
-            </datalist>
+            <label for="inputRole">5. Jabatan (Terisi Otomatis)</label>
+            <input type="text" id="inputRole" placeholder="Jabatan otomatis muncul" readonly>
         </div>
     </div>
 
@@ -62,4 +58,3 @@
 <script src="script.js"></script>
 </body>
 </html>
-
