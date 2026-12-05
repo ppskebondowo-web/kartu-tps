@@ -4,14 +4,15 @@ const ctx = canvas.getContext('2d');
 const cameraInput = document.getElementById('cameraInput');
 const galleryInput = document.getElementById('galleryInput');
 const zoomSlider = document.getElementById('zoomSlider');
-const inputTps = document.getElementById('inputTps');
-const inputName = document.getElementById('inputName');
+const selectTps = document.getElementById('selectTps');
+const selectName = document.getElementById('selectName');
 const inputRole = document.getElementById('inputRole');
 const downloadBtn = document.getElementById('downloadBtn');
 
 let frameImg = new Image();
 let isFrameLoaded = false;
 let userImg = null;
+let dataKpps = {};
 
 let imgX = canvas.width * 0.46;
 let imgY = canvas.height * 0.52;
@@ -21,7 +22,7 @@ let startX, startY;
 
 const BLUE_COLOR = '#21227b';
 
-// Memuat bingkai langsung dari repositori (satu folder dengan index.html)
+// 1. Memuat bingkai kartu-kpps.png
 frameImg.crossOrigin = 'anonymous';
 frameImg.onload = function() {
     isFrameLoaded = true;
@@ -31,10 +32,84 @@ frameImg.onload = function() {
     imgY = canvas.height * 0.52;
     drawCanvas();
 };
-frameImg.onerror = function() {
-    alert('Gagal memuat kartu-kpps.png. Pastikan file berada di folder yang sama dengan index.html.');
-};
 frameImg.src = 'kartu-kpps.png';
+
+// 2. Memuat dan mengurai data-kpps.csv dari repositori
+fetch('data-kpps.csv')
+    .then(function(response) {
+        if (!response.ok) throw new Error('File CSV tidak ditemukan');
+        return response.text();
+    })
+    .then(function(csvText) {
+        dataKpps = {};
+        const lines = csvText.split(/\r?\n/);
+
+        lines.forEach(function(line, index) {
+            const cleanLine = line.trim();
+            if (!cleanLine) return;
+
+            // Pisahkan berdasarkan titik koma (;) atau koma (,)
+            const separator = cleanLine.indexOf(';') !== -1 ? ';' : ',';
+            const cols = cleanLine.split(separator);
+
+            if (cols.length >= 3) {
+                const tps = cols[0].trim();
+                const nama = cols[1].trim();
+                const jabatan = cols[2].trim();
+
+                // Lewati baris header (TPS;NAMA;JABATAN)
+                if (index === 0 && tps.toUpperCase() === 'TPS') return;
+
+                if (!dataKpps[tps]) {
+                    dataKpps[tps] = [];
+                }
+                dataKpps[tps].push({ nama: nama, jabatan: jabatan });
+            }
+        });
+
+        selectTps.innerHTML = '<option value="">-- Pilih Nomor TPS --</option>';
+        Object.keys(dataKpps).sort().forEach(function(tps) {
+            const opt = document.createElement('option');
+            opt.value = tps;
+            opt.textContent = 'TPS ' + tps;
+            selectTps.appendChild(opt);
+        });
+    })
+    .catch(function() {
+        selectTps.innerHTML = '<option value="">Gagal memuat data-kpps.csv</option>';
+    });
+
+// Event saat TPS dipilih -> isi daftar Nama
+selectTps.addEventListener('change', function() {
+    const tps = selectTps.value;
+    selectName.innerHTML = '<option value="">-- Pilih Nama Petugas --</option>';
+    inputRole.value = '';
+
+    if (tps && dataKpps[tps]) {
+        selectName.disabled = false;
+        dataKpps[tps].forEach(function(petugas, index) {
+            const opt = document.createElement('option');
+            opt.value = index;
+            opt.textContent = petugas.nama;
+            selectName.appendChild(opt);
+        });
+    } else {
+        selectName.disabled = true;
+    }
+    drawCanvas();
+});
+
+// Event saat Nama dipilih -> isi Jabatan otomatis
+selectName.addEventListener('change', function() {
+    const tps = selectTps.value;
+    const idx = selectName.value;
+    if (tps && idx !== '' && dataKpps[tps][idx]) {
+        inputRole.value = dataKpps[tps][idx].jabatan;
+    } else {
+        inputRole.value = '';
+    }
+    drawCanvas();
+});
 
 function drawCanvas() {
     const W = canvas.width;
@@ -44,7 +119,7 @@ function drawCanvas() {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, H);
 
-    // 1. Lapisan Bawah: Foto Pengguna
+    // Lapisan Bawah: Foto Pengguna
     if (userImg) {
         const w = userImg.width * imgScale;
         const h = userImg.height * imgScale;
@@ -58,54 +133,54 @@ function drawCanvas() {
         ctx.fillText('Area Foto (Ambil Foto / Pilih Galeri)', W * 0.46, H * 0.52);
     }
 
-    // 2. Lapisan Tengah: Bingkai kartu-kpps.png
+    // Lapisan Tengah: Bingkai kartu-kpps.png
     if (isFrameLoaded) {
         ctx.drawImage(frameImg, 0, 0, W, H);
     }
 
-    // 3. Lapisan Atas: Teks Sesuai Posisi & Font Desain
+    // Lapisan Atas: Teks dengan Font Lokal
     ctx.fillStyle = BLUE_COLOR;
 
-    // A. Nomor TPS (Kanan Atas)
-    const tpsVal = inputTps.value.trim();
+    // A. Nomor TPS (Font SairSB 24pt proporsional)
+    const tpsVal = selectTps.value;
     if (tpsVal !== '') {
         ctx.textAlign = 'right';
         const tpsX = W * 0.865;
-        const tpsFontSize = Math.round(W * 0.072);
+        const size24pt = Math.round(W * 0.075);
 
-        ctx.font = '800 ' + tpsFontSize + 'px Montserrat, sans-serif';
+        ctx.font = size24pt + 'px "SairSB", sans-serif';
         ctx.fillText('TPS', tpsX, H * 0.225);
         ctx.fillText(tpsVal, tpsX, H * 0.295);
     }
 
-    // B. Nama Petugas KPPS (Kiri Bawah)
-    const nameVal = inputName.value.trim();
-    if (nameVal !== '') {
+    // B. Nama Petugas KPPS (Font KencofReg 24pt proporsional)
+    const nameText = selectName.value !== '' ? selectName.options[selectName.selectedIndex].text : '';
+    if (nameText !== '') {
         ctx.textAlign = 'left';
         const nameX = W * 0.06;
         const nameY = H * 0.892;
-        let nameFontSize = Math.round(W * 0.092);
+        let size24pt = Math.round(W * 0.075);
 
-        ctx.font = nameFontSize + 'px Anton, Impact, sans-serif';
+        ctx.font = size24pt + 'px "KencofReg", sans-serif';
 
         const maxNameWidth = W * 0.72;
-        while (ctx.measureText(nameVal).width > maxNameWidth && nameFontSize > 20) {
-            nameFontSize -= 2;
-            ctx.font = nameFontSize + 'px Anton, Impact, sans-serif';
+        while (ctx.measureText(nameText).width > maxNameWidth && size24pt > 18) {
+            size24pt -= 2;
+            ctx.font = size24pt + 'px "KencofReg", sans-serif';
         }
 
-        ctx.fillText(nameVal, nameX, nameY);
+        ctx.fillText(nameText, nameX, nameY);
     }
 
-    // C. Jabatan (Di bawah Nama, Miring)
+    // C. Jabatan (Font KencofIt 20pt proporsional)
     const roleVal = inputRole.value.trim();
     if (roleVal !== '') {
         ctx.textAlign = 'left';
         const roleX = W * 0.06;
         const roleY = H * 0.946;
-        const roleFontSize = Math.round(W * 0.052);
+        const size20pt = Math.round(W * 0.062);
 
-        ctx.font = 'italic ' + roleFontSize + 'px Anton, Impact, sans-serif';
+        ctx.font = size20pt + 'px "KencofIt", sans-serif';
         ctx.fillText(roleVal, roleX, roleY);
     }
 }
@@ -135,9 +210,6 @@ zoomSlider.addEventListener('input', function(e) {
     imgScale = parseFloat(e.target.value);
     drawCanvas();
 });
-inputTps.addEventListener('input', drawCanvas);
-inputName.addEventListener('input', drawCanvas);
-inputRole.addEventListener('input', drawCanvas);
 
 // Geser Foto (Mouse & Sentuhan HP)
 function getPointerPos(e) {
@@ -190,8 +262,9 @@ canvas.addEventListener('touchend', function() { isDragging = false; });
 
 // Unduh Hasil PNG
 downloadBtn.addEventListener('click', function() {
-    const cleanName = (inputName.value || 'Petugas').replace(/\s+/g, '_');
-    const cleanTps = (inputTps.value || '000').replace(/\s+/g, '');
+    const selectedName = selectName.value !== '' ? selectName.options[selectName.selectedIndex].text : 'Petugas';
+    const cleanName = selectedName.replace(/\s+/g, '_');
+    const cleanTps = (selectTps.value || '000').replace(/\s+/g, '');
     const link = document.createElement('a');
     link.download = 'ID-KPPS-TPS' + cleanTps + '-' + cleanName + '.png';
     link.href = canvas.toDataURL('image/png');
@@ -204,4 +277,3 @@ if (document.fonts) {
     });
 }
 drawCanvas();
-
