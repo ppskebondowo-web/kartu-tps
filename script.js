@@ -159,7 +159,7 @@ function drawCanvas() {
         ctx.textAlign = 'left';
         const nameX = W * 0.06;
         const nameY = H * 0.892;
-        let size24pt = Math.round(W * 0.075);
+        let size24pt = Math.round(W * 0.085);
 
         ctx.font = size24pt + 'px "KencofReg", sans-serif';
 
