@@ -20,7 +20,7 @@ let imgScale = 1;
 let isDragging = false;
 let startX, startY;
 
-const BLUE_COLOR = '#21227b';
+const BLACK_COLOR = '#000000';
 
 // 1. Memuat bingkai kartu-kpps.png
 frameImg.crossOrigin = 'anonymous';
@@ -163,7 +163,7 @@ function drawCanvas() {
 
         ctx.font = size24pt + 'px "KencofReg", sans-serif';
 
-        const maxNameWidth = W * 0.72;
+        const maxNameWidth = W * 0.92;
         while (ctx.measureText(nameText).width > maxNameWidth && size24pt > 18) {
             size24pt -= 2;
             ctx.font = size24pt + 'px "KencofReg", sans-serif';
