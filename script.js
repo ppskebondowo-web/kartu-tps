@@ -137,24 +137,24 @@ function drawCanvas() {
     // Lapisan Atas: Teks (Warna Hitam)
     ctx.fillStyle = TEXT_COLOR;
 
-    // A. Nomor TPS (Diperbesar & Jarak Dipersempit)
+    // A. Nomor TPS (Rata Tengah & Jarak Diperlebar Sedikit)
     const tpsVal = selectTps.value;
     if (tpsVal !== '') {
-        ctx.textAlign = 'right';
-        const tpsX = W * 0.865;
+        ctx.textAlign = 'center';
+        const tpsX = W * 0.785;
         const tpsFontSize = Math.round(W * 0.095);
 
         ctx.font = tpsFontSize + 'px SairSB, sans-serif';
-        ctx.fillText('TPS', tpsX, H * 0.220);
-        ctx.fillText(tpsVal, tpsX, H * 0.275);
+        ctx.fillText('TPS', tpsX, H * 0.218);
+        ctx.fillText(tpsVal, tpsX, H * 0.286);
     }
 
-    // B. Nama Petugas KPPS (Dinaikkan & Diperbesar sedikit)
+    // B. Nama Petugas KPPS (Diturunkan Sedikit agar Tidak Nempel Foto)
     const nameText = selectName.value !== '' ? selectName.options[selectName.selectedIndex].text : '';
     if (nameText !== '') {
         ctx.textAlign = 'left';
         const nameX = W * 0.06;
-        const nameY = H * 0.855;
+        const nameY = H * 0.875;
         let nameFontSize = Math.round(W * 0.088);
 
         ctx.font = nameFontSize + 'px KencofReg, sans-serif';
@@ -168,12 +168,12 @@ function drawCanvas() {
         ctx.fillText(nameText, nameX, nameY);
     }
 
-    // C. Jabatan (Dinaikkan mengikuti Nama)
+    // C. Jabatan (Diturunkan Mengikuti Nama)
     const roleVal = inputRole.value.trim();
     if (roleVal !== '') {
         ctx.textAlign = 'left';
         const roleX = W * 0.06;
-        const roleY = H * 0.910;
+        const roleY = H * 0.930;
         const roleFontSize = Math.round(W * 0.062);
 
         ctx.font = roleFontSize + 'px KencofIt, sans-serif';
