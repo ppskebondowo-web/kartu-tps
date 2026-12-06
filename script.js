@@ -20,7 +20,7 @@ let imgScale = 1;
 let isDragging = false;
 let startX, startY;
 
-const BLACK_COLOR = '#000000';
+const BLUE_COLOR = '#21227b';
 
 // 1. Memuat bingkai kartu-kpps.png
 frameImg.crossOrigin = 'anonymous';
@@ -34,7 +34,7 @@ frameImg.onload = function() {
 };
 frameImg.src = 'kartu-kpps.png';
 
-// 2. Memuat dan mengurai data-kpps.csv dari repositori
+// 2. Memuat data-kpps.csv
 fetch('data-kpps.csv')
     .then(function(response) {
         if (!response.ok) throw new Error('File CSV tidak ditemukan');
@@ -48,7 +48,6 @@ fetch('data-kpps.csv')
             const cleanLine = line.trim();
             if (!cleanLine) return;
 
-            // Pisahkan berdasarkan titik koma (;) atau koma (,)
             const separator = cleanLine.indexOf(';') !== -1 ? ';' : ',';
             const cols = cleanLine.split(separator);
 
@@ -57,7 +56,6 @@ fetch('data-kpps.csv')
                 const nama = cols[1].trim();
                 const jabatan = cols[2].trim();
 
-                // Lewati baris header (TPS;NAMA;JABATAN)
                 if (index === 0 && tps.toUpperCase() === 'TPS') return;
 
                 if (!dataKpps[tps]) {
@@ -79,7 +77,6 @@ fetch('data-kpps.csv')
         selectTps.innerHTML = '<option value="">Gagal memuat data-kpps.csv</option>';
     });
 
-// Event saat TPS dipilih -> isi daftar Nama
 selectTps.addEventListener('change', function() {
     const tps = selectTps.value;
     selectName.innerHTML = '<option value="">-- Pilih Nama Petugas --</option>';
@@ -99,7 +96,6 @@ selectTps.addEventListener('change', function() {
     drawCanvas();
 });
 
-// Event saat Nama dipilih -> isi Jabatan otomatis
 selectName.addEventListener('change', function() {
     const tps = selectTps.value;
     const idx = selectName.value;
@@ -138,41 +134,41 @@ function drawCanvas() {
         ctx.drawImage(frameImg, 0, 0, W, H);
     }
 
-    // Lapisan Atas: Teks dengan Font Lokal
+    // Lapisan Atas: Teks
     ctx.fillStyle = BLUE_COLOR;
 
-    // A. Nomor TPS (Font SairSB 24pt proporsional)
+    // A. Nomor TPS
     const tpsVal = selectTps.value;
     if (tpsVal !== '') {
         ctx.textAlign = 'right';
         const tpsX = W * 0.865;
         const size24pt = Math.round(W * 0.075);
 
-        ctx.font = size24pt + 'px "SairSB", sans-serif';
+        ctx.font = size24pt + 'px SairSB, sans-serif';
         ctx.fillText('TPS', tpsX, H * 0.225);
         ctx.fillText(tpsVal, tpsX, H * 0.295);
     }
 
-    // B. Nama Petugas KPPS (Font KencofReg 24pt proporsional)
+    // B. Nama Petugas KPPS
     const nameText = selectName.value !== '' ? selectName.options[selectName.selectedIndex].text : '';
     if (nameText !== '') {
         ctx.textAlign = 'left';
         const nameX = W * 0.06;
         const nameY = H * 0.892;
-        let size24pt = Math.round(W * 0.085);
+        let size24pt = Math.round(W * 0.075);
 
-        ctx.font = size24pt + 'px "KencofReg", sans-serif';
+        ctx.font = size24pt + 'px KencofReg, sans-serif';
 
-        const maxNameWidth = W * 0.92;
+        const maxNameWidth = W * 0.72;
         while (ctx.measureText(nameText).width > maxNameWidth && size24pt > 18) {
             size24pt -= 2;
-            ctx.font = size24pt + 'px "KencofReg", sans-serif';
+            ctx.font = size24pt + 'px KencofReg, sans-serif';
         }
 
         ctx.fillText(nameText, nameX, nameY);
     }
 
-    // C. Jabatan (Font KencofIt 20pt proporsional)
+    // C. Jabatan
     const roleVal = inputRole.value.trim();
     if (roleVal !== '') {
         ctx.textAlign = 'left';
@@ -180,12 +176,11 @@ function drawCanvas() {
         const roleY = H * 0.946;
         const size20pt = Math.round(W * 0.062);
 
-        ctx.font = size20pt + 'px "KencofIt", sans-serif';
+        ctx.font = size20pt + 'px KencofIt, sans-serif';
         ctx.fillText(roleVal, roleX, roleY);
     }
 }
 
-// Proses Foto Kamera / Galeri
 function handlePhotoFile(file) {
     if (!file) return;
     const reader = new FileReader();
@@ -211,7 +206,6 @@ zoomSlider.addEventListener('input', function(e) {
     drawCanvas();
 });
 
-// Geser Foto (Mouse & Sentuhan HP)
 function getPointerPos(e) {
     const rect = canvas.getBoundingClientRect();
     const scaleX = canvas.width / rect.width;
@@ -260,7 +254,6 @@ canvas.addEventListener('touchmove', function(e) {
 
 canvas.addEventListener('touchend', function() { isDragging = false; });
 
-// Unduh Hasil PNG
 downloadBtn.addEventListener('click', function() {
     const selectedName = selectName.value !== '' ? selectName.options[selectName.selectedIndex].text : 'Petugas';
     const cleanName = selectedName.replace(/\s+/g, '_');
@@ -271,9 +264,20 @@ downloadBtn.addEventListener('click', function() {
     link.click();
 });
 
-if (document.fonts) {
-    document.fonts.ready.then(function() {
+// Muat masing-masing font secara independen agar satu font gagal tidak mematikan yang lain
+function loadCustomFont(name, url) {
+    if (typeof FontFace === 'undefined') return;
+    const f = new FontFace(name, 'url(' + url + ')');
+    f.load().then(function(loaded) {
+        document.fonts.add(loaded);
         drawCanvas();
+    }).catch(function(err) {
+        console.warn('Font ' + name + ' tidak dimuat:', err);
     });
 }
+
+loadCustomFont('KencofReg', 'kencofreg.otf');
+loadCustomFont('KencofIt', 'kencofit.otf');
+loadCustomFont('SairSB', 'sairsb.ttf');
+
 drawCanvas();
