@@ -3,44 +3,38 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pembuat ID Card KPPS - Pilkades Kebondowo 2026</title>
+    <title>ID Card KPPS Pilkades 2026</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <div class="container">
-    <h2>Pembuat ID Card KPPS</h2>
+    <h2>ID Card KPPS Pilkades 2026</h2>
 
-    <!-- 1. Nomor TPS -->
+    <!-- Pilihan TPS -->
     <div class="form-group">
-        <label for="selectTps">1. Nomor TPS</label>
-        <select id="selectTps">
+        <select id="selectTps" aria-label="Pilih TPS">
             <option value="">Memuat data TPS...</option>
         </select>
     </div>
 
-    <!-- 2. Nama Petugas -->
+    <!-- Pilihan Nama -->
     <div class="form-group">
-        <label for="selectName">2. Nama Petugas KPPS</label>
-        <select id="selectName" disabled>
+        <select id="selectName" aria-label="Pilih Nama" disabled>
             <option value="">-- Pilih TPS Terlebih Dahulu --</option>
         </select>
     </div>
 
-    <!-- 3. Jabatan -->
-    <div class="form-group">
-        <label for="inputRole">3. Jabatan</label>
-        <input type="text" id="inputRole" readonly placeholder="Otomatis terisi sesuai nama">
-    </div>
+    <!-- Kolom Jabatan Disembunyikan (Tetap Tercetak Otomatis di ID Card) -->
+    <input type="hidden" id="inputRole" value="">
 
-    <!-- 4. Frame Kartu KPPS (Area Foto Bisa Langsung Diklik) -->
+    <!-- Frame Kartu KPPS (Area Foto Bisa Langsung Diklik) -->
     <div class="preview">
         <div class="canvas-wrapper">
             <canvas id="idCanvas" width="800" height="1050"></canvas>
             <button type="button" id="changePhotoBtn" class="btn-change-photo" style="display:none;">📷 Ganti Foto</button>
         </div>
         
-        <!-- Input file tersembunyi (memunculkan pilihan Kamera / Galeri di Android) -->
         <input type="file" id="photoInput" class="hidden-input" accept="image/*">
 
         <div id="zoomControls" class="zoom-box" style="display:none;">
@@ -51,7 +45,7 @@
         <p class="hint" id="hintText">Ketuk area foto pada kartu di atas untuk mengambil/memilih foto.</p>
     </div>
 
-    <!-- 5. Tombol Unduh -->
+    <!-- Tombol Unduh -->
     <button class="btn-download" id="downloadBtn">Unduh Kartu (PNG)</button>
 </div>
 
