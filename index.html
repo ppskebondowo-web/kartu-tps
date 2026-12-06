@@ -9,50 +9,50 @@
 <body>
 
 <div class="container">
-    <div class="controls">
-        <h2>Pembuat ID Card KPPS</h2>
+    <h2>Pembuat ID Card KPPS</h2>
 
-        <div class="form-group">
-            <label>1. Foto Petugas (Kamera HP / Galeri)</label>
-            <div class="photo-actions">
-                <label for="cameraInput" class="btn-action btn-camera">📷 Ambil Foto</label>
-                <input type="file" id="cameraInput" class="hidden-input" accept="image/*" capture="user">
+    <!-- 1. Nomor TPS -->
+    <div class="form-group">
+        <label for="selectTps">1. Nomor TPS</label>
+        <select id="selectTps">
+            <option value="">Memuat data TPS...</option>
+        </select>
+    </div>
 
-                <label for="galleryInput" class="btn-action btn-gallery">🖼️ Pilih Galeri</label>
-                <input type="file" id="galleryInput" class="hidden-input" accept="image/*">
-            </div>
+    <!-- 2. Nama Petugas -->
+    <div class="form-group">
+        <label for="selectName">2. Nama Petugas KPPS</label>
+        <select id="selectName" disabled>
+            <option value="">-- Pilih TPS Terlebih Dahulu --</option>
+        </select>
+    </div>
+
+    <!-- 3. Jabatan -->
+    <div class="form-group">
+        <label for="inputRole">3. Jabatan</label>
+        <input type="text" id="inputRole" readonly placeholder="Otomatis terisi sesuai nama">
+    </div>
+
+    <!-- 4. Frame Kartu KPPS (Area Foto Bisa Langsung Diklik) -->
+    <div class="preview">
+        <div class="canvas-wrapper">
+            <canvas id="idCanvas" width="800" height="1050"></canvas>
+            <button type="button" id="changePhotoBtn" class="btn-change-photo" style="display:none;">📷 Ganti Foto</button>
         </div>
+        
+        <!-- Input file tersembunyi (memunculkan pilihan Kamera / Galeri di Android) -->
+        <input type="file" id="photoInput" class="hidden-input" accept="image/*">
 
-        <div class="form-group">
-            <label for="zoomSlider">2. Perbesar / Perkecil Foto (Zoom)</label>
+        <div id="zoomControls" class="zoom-box" style="display:none;">
+            <label for="zoomSlider">Perbesar / Perkecil Foto (Zoom)</label>
             <input type="range" id="zoomSlider" min="0.1" max="3" step="0.05" value="1">
         </div>
 
-        <div class="form-group">
-            <label for="selectTps">3. Pilih Nomor TPS</label>
-            <select id="selectTps">
-                <option value="">-- Memuat Data TPS --</option>
-            </select>
-        </div>
-
-        <div class="form-group">
-            <label for="selectName">4. Pilih Nama Petugas KPPS</label>
-            <select id="selectName" disabled>
-                <option value="">-- Pilih TPS Terlebih Dahulu --</option>
-            </select>
-        </div>
-
-        <div class="form-group">
-            <label for="inputRole">5. Jabatan (Terisi Otomatis)</label>
-            <input type="text" id="inputRole" placeholder="Jabatan otomatis muncul" readonly>
-        </div>
+        <p class="hint" id="hintText">Ketuk area foto pada kartu di atas untuk mengambil/memilih foto.</p>
     </div>
 
-    <div class="preview">
-        <canvas id="idCanvas" width="800" height="1050"></canvas>
-        <p class="hint">Geser foto di dalam lubang segi enam untuk menyesuaikan posisi wajah.</p>
-        <button class="btn-download" id="downloadBtn">Unduh Kartu (PNG)</button>
-    </div>
+    <!-- 5. Tombol Unduh -->
+    <button class="btn-download" id="downloadBtn">Unduh Kartu (PNG)</button>
 </div>
 
 <script src="script.js"></script>
