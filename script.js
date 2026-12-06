@@ -20,7 +20,7 @@ let imgScale = 1;
 let isDragging = false;
 let startX, startY;
 
-const BLUE_COLOR = '#21227b';
+const TEXT_COLOR = '#000000'; // Warna hitam pekat
 
 // 1. Memuat bingkai kartu-kpps.png
 frameImg.crossOrigin = 'anonymous';
@@ -134,49 +134,49 @@ function drawCanvas() {
         ctx.drawImage(frameImg, 0, 0, W, H);
     }
 
-    // Lapisan Atas: Teks
-    ctx.fillStyle = BLUE_COLOR;
+    // Lapisan Atas: Teks (Warna Hitam)
+    ctx.fillStyle = TEXT_COLOR;
 
-    // A. Nomor TPS
+    // A. Nomor TPS (Diperbesar & Jarak Dipersempit)
     const tpsVal = selectTps.value;
     if (tpsVal !== '') {
         ctx.textAlign = 'right';
         const tpsX = W * 0.865;
-        const size24pt = Math.round(W * 0.075);
+        const tpsFontSize = Math.round(W * 0.095);
 
-        ctx.font = size24pt + 'px SairSB, sans-serif';
-        ctx.fillText('TPS', tpsX, H * 0.225);
-        ctx.fillText(tpsVal, tpsX, H * 0.295);
+        ctx.font = tpsFontSize + 'px SairSB, sans-serif';
+        ctx.fillText('TPS', tpsX, H * 0.220);
+        ctx.fillText(tpsVal, tpsX, H * 0.275);
     }
 
-    // B. Nama Petugas KPPS
+    // B. Nama Petugas KPPS (Dinaikkan & Diperbesar sedikit)
     const nameText = selectName.value !== '' ? selectName.options[selectName.selectedIndex].text : '';
     if (nameText !== '') {
         ctx.textAlign = 'left';
         const nameX = W * 0.06;
-        const nameY = H * 0.892;
-        let size24pt = Math.round(W * 0.075);
+        const nameY = H * 0.855;
+        let nameFontSize = Math.round(W * 0.088);
 
-        ctx.font = size24pt + 'px KencofReg, sans-serif';
+        ctx.font = nameFontSize + 'px KencofReg, sans-serif';
 
         const maxNameWidth = W * 0.72;
-        while (ctx.measureText(nameText).width > maxNameWidth && size24pt > 18) {
-            size24pt -= 2;
-            ctx.font = size24pt + 'px KencofReg, sans-serif';
+        while (ctx.measureText(nameText).width > maxNameWidth && nameFontSize > 18) {
+            nameFontSize -= 2;
+            ctx.font = nameFontSize + 'px KencofReg, sans-serif';
         }
 
         ctx.fillText(nameText, nameX, nameY);
     }
 
-    // C. Jabatan
+    // C. Jabatan (Dinaikkan mengikuti Nama)
     const roleVal = inputRole.value.trim();
     if (roleVal !== '') {
         ctx.textAlign = 'left';
         const roleX = W * 0.06;
-        const roleY = H * 0.946;
-        const size20pt = Math.round(W * 0.062);
+        const roleY = H * 0.910;
+        const roleFontSize = Math.round(W * 0.062);
 
-        ctx.font = size20pt + 'px KencofIt, sans-serif';
+        ctx.font = roleFontSize + 'px KencofIt, sans-serif';
         ctx.fillText(roleVal, roleX, roleY);
     }
 }
@@ -264,7 +264,6 @@ downloadBtn.addEventListener('click', function() {
     link.click();
 });
 
-// Muat masing-masing font secara independen agar satu font gagal tidak mematikan yang lain
 function loadCustomFont(name, url) {
     if (typeof FontFace === 'undefined') return;
     const f = new FontFace(name, 'url(' + url + ')');
