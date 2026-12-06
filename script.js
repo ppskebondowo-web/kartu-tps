@@ -1,9 +1,11 @@
 const canvas = document.getElementById('idCanvas');
 const ctx = canvas.getContext('2d');
 
-const cameraInput = document.getElementById('cameraInput');
-const galleryInput = document.getElementById('galleryInput');
+const photoInput = document.getElementById('photoInput');
+const changePhotoBtn = document.getElementById('changePhotoBtn');
+const zoomControls = document.getElementById('zoomControls');
 const zoomSlider = document.getElementById('zoomSlider');
+const hintText = document.getElementById('hintText');
 const selectTps = document.getElementById('selectTps');
 const selectName = document.getElementById('selectName');
 const inputRole = document.getElementById('inputRole');
@@ -125,10 +127,13 @@ function drawCanvas() {
     } else {
         ctx.fillStyle = '#f1f3f5';
         ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = '#868e96';
-        ctx.font = Math.round(W * 0.028) + 'px sans-serif';
+        ctx.fillStyle = '#21227b';
+        ctx.font = 'bold ' + Math.round(W * 0.036) + 'px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('Area Foto (Ambil Foto / Pilih Galeri)', W * 0.46, H * 0.52);
+        ctx.fillText('📷 Ketuk Di Sini', W * 0.46, H * 0.50);
+        ctx.font = Math.round(W * 0.026) + 'px sans-serif';
+        ctx.fillStyle = '#555555';
+        ctx.fillText('untuk Ambil / Pilih Foto', W * 0.46, H * 0.545);
     }
 
     // Lapisan Tengah: Bingkai kartu-kpps.png
@@ -182,15 +187,26 @@ function drawCanvas() {
         ctx.fillText(roleVal, roleX, roleY);
     }
 }
+// Klik pada kanvas saat foto belum ada -> buka pilihan Kamera/Galeri HP
+canvas.addEventListener('click', function() {
+    if (!userImg) {
+        photoInput.click();
+    }
+});
 
-// Kompresi otomatis foto kamera Android agar ringan & tidak lag
+// Tombol ganti foto jika foto sudah terpasang
+changePhotoBtn.addEventListener('click', function() {
+    photoInput.click();
+});
+
+// Kompresi otomatis foto kamera Android
 function handlePhotoFile(file) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = function(event) {
         const rawImg = new Image();
         rawImg.onload = function() {
-            const maxDim = 1200; // Batasi sisi terpanjang 1200px agar hemat memori HP
+            const maxDim = 1200;
             let targetW = rawImg.width;
             let targetH = rawImg.height;
 
@@ -216,6 +232,11 @@ function handlePhotoFile(file) {
                 zoomSlider.value = imgScale;
                 imgX = canvas.width * 0.46;
                 imgY = canvas.height * 0.52;
+                
+                canvas.style.cursor = 'grab';
+                changePhotoBtn.style.display = 'block';
+                zoomControls.style.display = 'block';
+                hintText.textContent = 'Geser atau cubit layar pada foto untuk menyesuaikan posisi.';
                 drawCanvas();
             };
             userImg.src = tempCanvas.toDataURL('image/jpeg', 0.9);
@@ -225,8 +246,9 @@ function handlePhotoFile(file) {
     reader.readAsDataURL(file);
 }
 
-cameraInput.addEventListener('change', function(e) { handlePhotoFile(e.target.files[0]); });
-galleryInput.addEventListener('change', function(e) { handlePhotoFile(e.target.files[0]); });
+photoInput.addEventListener('change', function(e) {
+    handlePhotoFile(e.target.files[0]);
+});
 
 zoomSlider.addEventListener('input', function(e) {
     imgScale = parseFloat(e.target.value);
@@ -306,3 +328,39 @@ canvas.addEventListener('touchend', function() {
     initialPinchDist = null;
 });
 
+// Unduh Hasil PNG
+downloadBtn.addEventListener('click', function() {
+    const selectedName = selectName.value !== '' ? selectName.options[selectName.selectedIndex].text : 'Petugas';
+    const cleanName = selectedName.replace(/\s+/g, '_');
+    const cleanTps = (selectTps.value || '000').replace(/\s+/g, '');
+    const fileName = 'ID-KPPS-TPS' + cleanTps + '-' + cleanName + '.png';
+
+    canvas.toBlob(function(blob) {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.download = fileName;
+        link.href = url;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function() { URL.revokeObjectURL(url); }, 2000);
+    }, 'image/png');
+});
+
+function loadCustomFont(name, url) {
+    if (typeof FontFace === 'undefined') return;
+    const f = new FontFace(name, 'url(' + url + ')');
+    f.load().then(function(loaded) {
+        document.fonts.add(loaded);
+        drawCanvas();
+    }).catch(function(err) {
+        console.warn('Font ' + name + ' tidak dimuat:', err);
+    });
+}
+
+loadCustomFont('KencofReg', 'kencofreg.otf');
+loadCustomFont('KencofIt', 'kencofit.otf');
+loadCustomFont('SairSB', 'sairsb.ttf');
+
+drawCanvas();
