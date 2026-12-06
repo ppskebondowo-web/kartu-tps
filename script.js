@@ -19,8 +19,10 @@ let imgY = canvas.height * 0.52;
 let imgScale = 1;
 let isDragging = false;
 let startX, startY;
+let initialPinchDist = null;
+let initialScale = 1;
 
-const TEXT_COLOR = '#000000'; // Warna hitam pekat
+const TEXT_COLOR = '#000000';
 
 // 1. Memuat bingkai kartu-kpps.png
 frameImg.crossOrigin = 'anonymous';
@@ -134,10 +136,10 @@ function drawCanvas() {
         ctx.drawImage(frameImg, 0, 0, W, H);
     }
 
-    // Lapisan Atas: Teks (Warna Hitam)
+    // Lapisan Atas: Teks
     ctx.fillStyle = TEXT_COLOR;
 
-    // A. Nomor TPS (Rata Tengah & Jarak Diperlebar Sedikit)
+    // A. Nomor TPS
     const tpsVal = selectTps.value;
     if (tpsVal !== '') {
         ctx.textAlign = 'center';
@@ -149,7 +151,7 @@ function drawCanvas() {
         ctx.fillText(tpsVal, tpsX, H * 0.286);
     }
 
-    // B. Nama Petugas KPPS (Diturunkan Sedikit agar Tidak Nempel Foto)
+    // B. Nama Petugas KPPS
     const nameText = selectName.value !== '' ? selectName.options[selectName.selectedIndex].text : '';
     if (nameText !== '') {
         ctx.textAlign = 'left';
@@ -168,7 +170,7 @@ function drawCanvas() {
         ctx.fillText(nameText, nameX, nameY);
     }
 
-    // C. Jabatan (Diturunkan Mengikuti Nama)
+    // C. Jabatan
     const roleVal = inputRole.value.trim();
     if (roleVal !== '') {
         ctx.textAlign = 'left';
@@ -181,19 +183,44 @@ function drawCanvas() {
     }
 }
 
+// Kompresi otomatis foto kamera Android agar ringan & tidak lag
 function handlePhotoFile(file) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = function(event) {
-        userImg = new Image();
-        userImg.onload = function() {
-            imgScale = (canvas.width * 0.55) / Math.min(userImg.width, userImg.height);
-            zoomSlider.value = imgScale;
-            imgX = canvas.width * 0.46;
-            imgY = canvas.height * 0.52;
-            drawCanvas();
+        const rawImg = new Image();
+        rawImg.onload = function() {
+            const maxDim = 1200; // Batasi sisi terpanjang 1200px agar hemat memori HP
+            let targetW = rawImg.width;
+            let targetH = rawImg.height;
+
+            if (targetW > maxDim || targetH > maxDim) {
+                if (targetW > targetH) {
+                    targetH = Math.round((targetH * maxDim) / targetW);
+                    targetW = maxDim;
+                } else {
+                    targetW = Math.round((targetW * maxDim) / targetH);
+                    targetH = maxDim;
+                }
+            }
+
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = targetW;
+            tempCanvas.height = targetH;
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCtx.drawImage(rawImg, 0, 0, targetW, targetH);
+
+            userImg = new Image();
+            userImg.onload = function() {
+                imgScale = (canvas.width * 0.55) / Math.min(userImg.width, userImg.height);
+                zoomSlider.value = imgScale;
+                imgX = canvas.width * 0.46;
+                imgY = canvas.height * 0.52;
+                drawCanvas();
+            };
+            userImg.src = tempCanvas.toDataURL('image/jpeg', 0.9);
         };
-        userImg.src = event.target.result;
+        rawImg.src = event.target.result;
     };
     reader.readAsDataURL(file);
 }
@@ -218,6 +245,13 @@ function getPointerPos(e) {
     };
 }
 
+function getPinchDistance(touches) {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.sqrt(dx * dx + dy * dy);
+}
+
+// Mouse (PC/Laptop)
 canvas.addEventListener('mousedown', function(e) {
     if (!userImg) return;
     isDragging = true;
@@ -235,48 +269,40 @@ canvas.addEventListener('mousemove', function(e) {
 canvas.addEventListener('mouseup', function() { isDragging = false; });
 canvas.addEventListener('mouseleave', function() { isDragging = false; });
 
+// Touch 1 Jari (Geser) & 2 Jari (Cubit Zoom di Android)
 canvas.addEventListener('touchstart', function(e) {
     if (!userImg) return;
-    isDragging = true;
-    const pos = getPointerPos(e);
-    startX = pos.x - imgX;
-    startY = pos.y - imgY;
+    if (e.touches.length === 2) {
+        isDragging = false;
+        initialPinchDist = getPinchDistance(e.touches);
+        initialScale = imgScale;
+    } else if (e.touches.length === 1) {
+        isDragging = true;
+        const pos = getPointerPos(e);
+        startX = pos.x - imgX;
+        startY = pos.y - imgY;
+    }
 }, { passive: false });
 
 canvas.addEventListener('touchmove', function(e) {
-    if (!isDragging || !userImg) return;
+    if (!userImg) return;
     e.preventDefault();
-    const pos = getPointerPos(e);
-    imgX = pos.x - startX;
-    imgY = pos.y - startY;
-    drawCanvas();
+    if (e.touches.length === 2 && initialPinchDist) {
+        const currentDist = getPinchDistance(e.touches);
+        const newScale = initialScale * (currentDist / initialPinchDist);
+        imgScale = Math.min(Math.max(newScale, 0.1), 3);
+        zoomSlider.value = imgScale;
+        drawCanvas();
+    } else if (e.touches.length === 1 && isDragging) {
+        const pos = getPointerPos(e);
+        imgX = pos.x - startX;
+        imgY = pos.y - startY;
+        drawCanvas();
+    }
 }, { passive: false });
 
-canvas.addEventListener('touchend', function() { isDragging = false; });
-
-downloadBtn.addEventListener('click', function() {
-    const selectedName = selectName.value !== '' ? selectName.options[selectName.selectedIndex].text : 'Petugas';
-    const cleanName = selectedName.replace(/\s+/g, '_');
-    const cleanTps = (selectTps.value || '000').replace(/\s+/g, '');
-    const link = document.createElement('a');
-    link.download = 'ID-KPPS-TPS' + cleanTps + '-' + cleanName + '.png';
-    link.href = canvas.toDataURL('image/png');
-    link.click();
+canvas.addEventListener('touchend', function() {
+    isDragging = false;
+    initialPinchDist = null;
 });
 
-function loadCustomFont(name, url) {
-    if (typeof FontFace === 'undefined') return;
-    const f = new FontFace(name, 'url(' + url + ')');
-    f.load().then(function(loaded) {
-        document.fonts.add(loaded);
-        drawCanvas();
-    }).catch(function(err) {
-        console.warn('Font ' + name + ' tidak dimuat:', err);
-    });
-}
-
-loadCustomFont('KencofReg', 'kencofreg.otf');
-loadCustomFont('KencofIt', 'kencofit.otf');
-loadCustomFont('SairSB', 'sairsb.ttf');
-
-drawCanvas();
